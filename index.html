@@ -41,6 +41,7 @@
   footer { max-width:1000px; margin:0 auto; padding:0 16px 40px; color:var(--muted); font-size:.85rem; }
   .shot { max-width:100%; border:1px solid var(--line); border-radius:8px; }
   a.btn { display:inline-block; color:var(--fg); text-decoration:none; }
+  code { word-break:break-all; font-size:.9rem; }
 </style>
 </head>
 <body>
@@ -180,7 +181,7 @@ async function viewVictim(id) {
     <a href="${esc(d.screenshot)}" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="${esc(d.screenshot)}" alt="Leak-site listing screenshot" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"></a>`;
   if (d.press) html += `<h2>Press</h2>${val(d.press)}`;
-  if (d.permalink) html += `<p><a class="btn" href="${esc(d.permalink)}" target="_blank" rel="noopener noreferrer">View source on ransomware.live ↗</a></p>`;
+  if (d.post_url) html += `<h2>Leak-site post</h2><p class="sub">Tor address of the group's listing, shown as text for researchers. Not a link.</p><p><code>${esc(d.post_url)}</code></p>`;
   $("vd").innerHTML = html;
 }
 
