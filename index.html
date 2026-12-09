@@ -37,11 +37,13 @@
   .stat { background:var(--chip); border-radius:10px; padding:12px 18px; } .stat b { display:block; font-size:1.6rem; } .stat span { color:var(--muted); }
   .chip { display:inline-block; background:var(--chip); border-radius:999px; padding:2px 10px; font-size:.85rem; }
   .btn { margin:14px 0; padding:9px 16px; border:1px solid var(--line); border-radius:8px; background:var(--chip); color:var(--fg); font-size:1rem; cursor:pointer; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  .tab { border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:999px; padding:5px 12px; font-size:.9rem; cursor:pointer; }
+  .tab.on { background:var(--chip); font-weight:600; }
+  .shot { max-width:100%; border:1px solid var(--line); border-radius:8px; }
+  code { word-break:break-all; font-size:.9rem; }
   .empty { color:var(--muted); padding:12px 0; }
   footer { max-width:1000px; margin:0 auto; padding:0 16px 40px; color:var(--muted); font-size:.85rem; }
-  .shot { max-width:100%; border:1px solid var(--line); border-radius:8px; }
-  a.btn { display:inline-block; color:var(--fg); text-decoration:none; }
-  code { word-break:break-all; font-size:.9rem; }
 </style>
 </head>
 <body>
@@ -61,7 +63,8 @@
 <main id="app">Loading…</main>
 <footer>
   <div id="updated"></div>
-  Ransomware listing data by Kanzen
+  Ransomware listing data via <a href="https://www.ransomware.live/" rel="noopener noreferrer">ransomware.live</a>.
+  Organizations that want an entry corrected or removed: contact CONTACT_PLACEHOLDER.
 </footer>
 
 <script>
@@ -96,8 +99,9 @@ function rTable(list) {
       `<td>${esc(v.group)}</td><td>${esc(v.sector)}</td><td>${esc(v.website)}</td></tr>`).join("") + `</tbody></table>`;
 }
 function fTable(list) {
-  return `<table><thead><tr><th>First seen</th><th>Claim</th><th>Type</th><th>Claimed data</th><th>Records</th></tr></thead><tbody>` +
+  return `<table><thead><tr><th>First seen</th><th>Claim</th><th>Type</th><th>Section</th><th>Claimed data</th><th>Records</th></tr></thead><tbody>` +
     list.map(e => `<tr><td>${esc(e.first_seen)}</td><td>${esc(e.company)}</td><td>${esc(e.claim_type)}</td>` +
+      `<td>${esc(e.section || "Other")}${e.prefix ? ' <span class="chip">' + esc(e.prefix) + '</span>' : ""}</td>` +
       `<td>${esc(e.data_types)}</td><td>${esc(e.records_claimed)}</td></tr>`).join("") + `</tbody></table>`;
 }
 
@@ -115,15 +119,28 @@ function viewHome() {
 }
 
 function viewForum() {
-  app.innerHTML = `<h1>Claimed breach <span class="count">${DATA.forum.length}</span></h1>
-    <p class="sub">Claims posted on an underground forum.</p>
+  const counts = {};
+  DATA.forum.forEach(e => { const k = e.section || "Other"; counts[k] = (counts[k] || 0) + 1; });
+  const sections = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  let current = "";
+  app.innerHTML = `<h1>Claimed breach <span class="count" id="fc"></span></h1>
+    <p class="sub">Claims posted on an underground forum, grouped by forum section.</p>
+    <div class="tabs" id="ftabs"></div>
     <div class="filters"><input id="fq" type="search" placeholder="Filter…"></div>
     <div class="wrap" id="ftable"></div>`;
   const draw = () => {
     const q = $("fq").value.toLowerCase();
-    const list = DATA.forum.filter(e => !q || Object.values(e).join(" ").toLowerCase().includes(q));
+    const list = DATA.forum.filter(e => (!current || (e.section || "Other") === current) &&
+      (!q || Object.values(e).join(" ").toLowerCase().includes(q)));
+    $("fc").textContent = list.length;
+    $("ftabs").innerHTML = [["", "All", DATA.forum.length]].concat(sections.map(k => [k, k, counts[k]]))
+      .map(([k, name, n]) => `<button class="tab${k === current ? " on" : ""}" data-s="${esc(k)}">${esc(name)} <span class="count">${n}</span></button>`).join("");
     $("ftable").innerHTML = list.length ? fTable(list) : '<div class="empty">No entries match.</div>';
   };
+  $("ftabs").addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-s]");
+    if (b) { current = b.dataset.s; draw(); }
+  });
   $("fq").addEventListener("input", draw);
   draw();
 }
@@ -133,7 +150,7 @@ function viewRansom() {
   app.innerHTML = `<h1>Ransomware <span class="count" id="rc"></span></h1>
     <p class="sub">Malaysian victims listed on ransomware group leak sites. Select a victim for details.</p>
     <div class="filters">
-      <input id="rq" type="search" placeholder="Search victim, group, website…">
+      <input id="rq" type="search" placeholder="Search victim, group, sector, website…">
       <select id="rg"><option value="">All groups</option>${groups.map(g => `<option>${esc(g)}</option>`).join("")}</select>
     </div>
     <div class="wrap" id="rtable"></div>
@@ -142,7 +159,7 @@ function viewRansom() {
   const draw = () => {
     const q = $("rq").value.toLowerCase(), g = $("rg").value;
     const list = DATA.ransomware.filter(v =>
-      (!g || v.group === g) && (!q || [v.name, v.group, v.website].join(" ").toLowerCase().includes(q)));
+      (!g || v.group === g) && (!q || [v.name, v.group, v.sector, v.website].join(" ").toLowerCase().includes(q)));
     $("rc").textContent = list.length;
     $("rtable").innerHTML = list.length ? rTable(list.slice(0, limit)) : '<div class="empty">No entries match.</div>';
     $("more").hidden = list.length <= limit;
@@ -177,11 +194,13 @@ async function viewVictim(id) {
     ? `<table class="kv">` + rows.map(r => `<tr><th>${esc(r[0])}</th><td>${val(r[1])}</td></tr>`).join("") + `</table>`
     : '<div class="empty">No further details available.</div>');
   if (d.screenshot) html += `<h2>Leak-site screenshot</h2>
-    <p class="sub">Screenshot of the group's listing.</p>
+    <p class="sub">Screenshot of the group's listing, hosted by ransomware.live.</p>
     <a href="${esc(d.screenshot)}" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="${esc(d.screenshot)}" alt="Leak-site listing screenshot" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"></a>`;
   if (d.press) html += `<h2>Press</h2>${val(d.press)}`;
-  if (d.post_url) html += `<h2>Leak-site post</h2><p class="sub">Tor address of the group's listing, shown as text for researchers. Not a link.</p><p><code>${esc(d.post_url)}</code></p>`;
+  if (d.post_url) html += `<h2>Leak-site post</h2>
+    <p class="sub">Tor address of the group's listing, shown as text for researchers. Not a link.</p>
+    <p><code>${esc(d.post_url)}</code></p>`;
   $("vd").innerHTML = html;
 }
 
@@ -191,7 +210,8 @@ function viewAbout() {
     <p><strong>Claimed breach</strong>: posts on an underground forum where someone claims to hold or sell data.
        <strong>Ransomware</strong>: victims listed on the leak sites of ransomware groups.</p>
     <p>All entries are claims by criminals. They are not confirmed breaches. No leaked data, download links, or
-       personal information is published here.</p>;
+       personal information is published here.</p>
+    <p>Organizations that want an entry corrected or removed can use the contact address in the page footer.</p>`;
 }
 
 function route() {
