@@ -61,7 +61,7 @@
 <main id="app">Loading…</main>
 <footer>
   <div id="updated"></div>
-  Ransomware listing data via <a href="https://www.ransomware.live/" rel="noopener noreferrer">ransomware.live</a>.
+  Ransomware listing data by Kanzen
 </footer>
 
 <script>
@@ -177,7 +177,7 @@ async function viewVictim(id) {
     ? `<table class="kv">` + rows.map(r => `<tr><th>${esc(r[0])}</th><td>${val(r[1])}</td></tr>`).join("") + `</table>`
     : '<div class="empty">No further details available.</div>');
   if (d.screenshot) html += `<h2>Leak-site screenshot</h2>
-    <p class="sub">Screenshot of the group's listing, hosted by ransomware.live.</p>
+    <p class="sub">Screenshot of the group's listing.</p>
     <a href="${esc(d.screenshot)}" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="${esc(d.screenshot)}" alt="Leak-site listing screenshot" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.style.display='none'"></a>`;
   if (d.press) html += `<h2>Press</h2>${val(d.press)}`;
@@ -189,10 +189,9 @@ function viewAbout() {
   app.innerHTML = `<h1>About</h1>
     <p>This site tracks claims about Malaysian organizations from two kinds of sources:</p>
     <p><strong>Claimed breach</strong>: posts on an underground forum where someone claims to hold or sell data.
-       <strong>Ransomware</strong>: victims listed on the leak sites of ransomware groups, via ransomware.live.</p>
+       <strong>Ransomware</strong>: victims listed on the leak sites of ransomware groups.</p>
     <p>All entries are claims by criminals. They are not confirmed breaches. No leaked data, download links, or
-       personal information is published here.</p>
-    <p>Organizations that want an entry corrected or removed can use the contact address in the page footer.</p>`;
+       personal information is published here.</p>;
 }
 
 function route() {
