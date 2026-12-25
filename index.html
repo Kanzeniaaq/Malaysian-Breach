@@ -57,18 +57,14 @@
   </nav>
 </div></header>
 <div class="wrapw"><div class="warn">
-  <strong>Unverified claims.</strong> Everything here is claimed by threat actors. It has not been verified and may be
-  false, exaggerated, or outdated. Listing does not mean an organization was breached.
+  <strong>Unverified claims.</strong> Everything here is claimed by threat actors and is collected automatically.
+  It has not been verified and may be false, exaggerated, or outdated. Listing does not mean an organization was
+  breached. This site hosts no leaked data.
 </div></div>
 <main id="app">Loading…</main>
 <footer>
   <div id="updated"></div>
-<<<<<<< HEAD
-  Ransomware listing data by Kanzen
-=======
-  Ransomware listing data via <a href="https://www.ransomware.live/" rel="noopener noreferrer">ransomware.live</a>.
-  Organizations that want an entry corrected or removed: contact your-contact-email@example.com.
->>>>>>> 5e659ac (Update 2026-12-09)
+  Ransomware listing data via kanzen.
 </footer>
 
 <script>
@@ -103,10 +99,11 @@ function rTable(list) {
       `<td>${esc(v.group)}</td><td>${esc(v.sector)}</td><td>${esc(v.website)}</td></tr>`).join("") + `</tbody></table>`;
 }
 function fTable(list) {
-  return `<table><thead><tr><th>First seen</th><th>Claim</th><th>Type</th><th>Section</th><th>Claimed data</th><th>Records</th></tr></thead><tbody>` +
-    list.map(e => `<tr><td>${esc(e.first_seen)}</td><td>${esc(e.company)}</td><td>${esc(e.claim_type)}</td>` +
-      `<td>${esc(e.section || "Other")}${e.prefix ? ' <span class="chip">' + esc(e.prefix) + '</span>' : ""}</td>` +
-      `<td>${esc(e.data_types)}</td><td>${esc(e.records_claimed)}</td></tr>`).join("") + `</tbody></table>`;
+  return `<table><thead><tr><th>Date</th><th>Claim</th><th>Type</th><th>Section</th></tr></thead><tbody>` +
+    list.map(e => `<tr><td>${esc(e.date)}</td>` +
+      `<td>${esc(e.title)}${e.title_match ? "" : ' <span class="chip">Mentioned in post only</span>'}</td>` +
+      `<td>${esc(e.claim_type)}</td>` +
+      `<td>${esc(e.section || "Other")}${e.prefix ? ' <span class="chip">' + esc(e.prefix) + '</span>' : ""}</td></tr>`).join("") + `</tbody></table>`;
 }
 
 function viewHome() {
@@ -128,14 +125,15 @@ function viewForum() {
   const sections = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
   let current = "";
   app.innerHTML = `<h1>Claimed breach <span class="count" id="fc"></span></h1>
-    <p class="sub">Claims posted on an underground forum, grouped by forum section.</p>
+    <p class="sub">Results of an automatic forum search for Malaysia, grouped by forum section. Entries tagged
+      "Mentioned in post only" do not have the keyword in the title.</p>
     <div class="tabs" id="ftabs"></div>
     <div class="filters"><input id="fq" type="search" placeholder="Filter…"></div>
     <div class="wrap" id="ftable"></div>`;
   const draw = () => {
     const q = $("fq").value.toLowerCase();
     const list = DATA.forum.filter(e => (!current || (e.section || "Other") === current) &&
-      (!q || Object.values(e).join(" ").toLowerCase().includes(q)));
+      (!q || [e.title, e.claim_type, e.section, e.prefix].join(" ").toLowerCase().includes(q)));
     $("fc").textContent = list.length;
     $("ftabs").innerHTML = [["", "All", DATA.forum.length]].concat(sections.map(k => [k, k, counts[k]]))
       .map(([k, name, n]) => `<button class="tab${k === current ? " on" : ""}" data-s="${esc(k)}">${esc(name)} <span class="count">${n}</span></button>`).join("");
@@ -210,12 +208,13 @@ async function viewVictim(id) {
 
 function viewAbout() {
   app.innerHTML = `<h1>About</h1>
-    <p>This site tracks claims about Malaysian organizations from two kinds of sources:</p>
-    <p><strong>Claimed breach</strong>: posts on an underground forum where someone claims to hold or sell data.
-       <strong>Ransomware</strong>: victims listed on the leak sites of ransomware groups.</p>
-    <p>All entries are claims by criminals. They are not confirmed breaches. No leaked data, download links, or
-       personal information is published here.</p>
-    <p>Kanzen</p>`;
+    <p>This site automatically collects claims about Malaysian organizations from two kinds of sources:</p>
+    <p><strong>Claimed breach</strong>: results of a keyword search on an underground forum, where someone claims to
+       hold or sell data. <strong>Ransomware</strong>: victims listed on the leak sites of ransomware groups.</p>
+    <p>Nothing is checked by hand before it appears. All entries are claims by criminals, not confirmed breaches,
+       and some forum results may be unrelated to Malaysia. No leaked data, download links, or personal information
+       is published here.</p>
+    <p>Organizations that want an entry corrected or removed can use the contact address in the page footer.</p>`;
 }
 
 function route() {
